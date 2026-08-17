@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巴哈电车 · 整车计算器 v4</title>
+<style>
+  :root {
+    --bg:#0f1420; --card:#1a2233; --line:#2a3550;
+    --txt:#e8edf7; --dim:#8b98b5; --acc:#38bdf8;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--txt); font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; padding:28px 14px; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  header { text-align:center; margin-bottom:22px; }
+  header h1 { font-size:25px; } header h1 span { color:var(--acc); }
+  header p { color:var(--dim); font-size:13px; margin-top:6px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:760px){ .grid{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card h2 { font-size:14px; color:var(--acc); margin-bottom:12px; letter-spacing:1px; }
+  label { display:block; font-size:12px; color:var(--dim); margin:8px 0 3px; }
+  input { width:100%; background:#0f1626; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:8px 10px; font-size:14px; outline:none; }
+  input:focus { border-color:var(--acc); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn { width:100%; margin-top:16px; padding:12px; border:none; border-radius:10px; background:linear-gradient(135deg,#0ea5e9,#38bdf8); color:#04121f; font-size:16px; font-weight:700; cursor:pointer; letter-spacing:2px; }
+  .btn:hover { filter:brightness(1.1); }
+  .r-item { display:flex; justify-content:space-between; padding:7px 2px; border-bottom:1px dashed var(--line); font-size:13px; }
+  .r-item:last-child { border-bottom:none; }
+  .r-item .k { color:var(--dim); } .r-item .v { font-weight:700; font-variant-numeric:tabular-nums; }
+  .r-item .v.big { font-size:18px; color:var(--acc); }
+  .badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; margin-left:6px; }
+  .badge.ok { background:#123529; color:var(--ok); } .badge.warn { background:#3a2d12; color:var(--warn); } .badge.bad { background:#3a1212; color:var(--bad); }
+  .warnbox { margin-top:12px; padding:10px 12px; border-radius:10px; font-size:12px; line-height:1.8; background:#0f1626; }
+  .warnbox.ok { border:1px solid #14532d; color:var(--ok); } .warnbox.warn { border:1px solid #78350f; color:var(--warn); } .warnbox.bad { border:1px solid #7f1d1d; color:var(--bad); }
+  footer { text-align:center; color:var(--dim); font-size:12px; margin-top:20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>⚡ 巴哈电车 · <span>整车计算器 v4</span></h1>
+    <p>电驱 + 电池 + 续航 + 安全检查。定链轮齿数 / 定电池串并 / 定放电策略，一次算清。</p>
+  </header>
+
+  <div class="grid">
+    <!-- 左：输入 -->
+    <div class="card">
+      <h2>① 电驱参数</h2>
+      <div class="row2">
+        <div><label>电机功率 W</label><input id="power" type="number" value="14000"></div>
+        <div><label>电机最高转速 rpm</label><input id="rpm" type="number" value="8000"></div>
+      </div>
+      <div class="row2">
+        <div><label>车轮直径 m（60cm输0.6）</label><input id="dia" type="number" value="0.58" step="0.01"></div>
+        <div><label>整车质量 kg（含人）</label><input id="mass" type="number" value="300"></div>
+      </div>
+      <div class="row2">
+        <div><label>减速比</label><input id="ratio" type="number" value="16" step="0.1"></div>
+        <div><label>传动效率（链≈0.95）</label><input id="eff" type="number" value="0.95" step="0.01" min="0.5" max="1"></div>
+      </div>
+      <div class="row2">
+        <div><label>滚动阻力系数</label><input id="roll" type="number" value="0.03" step="0.005"></div>
+        <div><label>赛规限速 km/h</label><input id="limit" type="number" value="60"></div>
+      </div>
+
+      <h2 style="margin-top:16px">② 电池参数</h2>
+      <div class="row2">
+        <div><label>电芯标称电压 V</label><input id="vcell" type="number" value="3.7" step="0.1"></div>
+        <div><label>电芯容量 mAh</label><input id="mah" type="number" value="2500"></div>
+      </div>
+      <div class="row2">
+        <div><label>串联数 S（24S≈88V）</label><input id="snum" type="number" value="24"></div>
+        <div><label>并联数 P</label><input id="pnum" type="number" value="8"></div>
+      </div>
+      <div class="row2">
+        <div><label>电芯最大放电倍率 C</label><input id="crate" type="number" value="10"></div>
+        <div><label>单颗电芯重量 g</label><input id="cweight" type="number" value="48"></div>
+      </div>
+      <div class="row2">
+        <div><label>控制器限流 A</label><input id="climit" type="number" value="200"></div>
+        <div><label>放电深度 DoD</label><input id="dod" type="number" value="0.8" step="0.05"></div>
+      </div>
+
+      <h2 style="margin-top:16px">③ 续航条件</h2>
+      <div class="row2">
+        <div><label>比赛平均功率 kW</label><input id="pavg" type="number" value="4" step="0.5"></div>
+        <div><label>单圈长度 km</label><input id="lapt" type="number" value="3"></div>
+      </div>
+      <div class="row2">
+        <div><label>比赛平均车速 km/h</label><input id="vavg" type="number" value="30"></div>
+        <div></div>
+      </div>
+
+      <h2 style="margin-top:16px">④ 整车几何（通过性）</h2>
+      <div class="row2">
+        <div><label>整车长度 m</label><input id="len" type="number" value="2.3" step="0.01"></div>
+        <div><label>轴距 m（前后轴距离）</label><input id="wb" type="number" value="1.6" step="0.01"></div>
+      </div>
+      <div class="row2">
+        <div><label>前轮距 m（左右轮距）</label><input id="trackF" type="number" value="1.2" step="0.01"></div>
+        <div><label>后轮距 m（左右轮距）</label><input id="trackR" type="number" value="1.2" step="0.01"></div>
+      </div>
+      <div class="row2">
+        <div><label>底盘高度 m（离地间隙）</label><input id="gc" type="number" value="0.25" step="0.01"></div>
+        <div><label>前轴荷 %（配重比）</label><input id="frontPct" type="number" value="45" min="20" max="80"></div>
+      </div>
+      <div class="row2">
+        <div><label>前悬长度 m（前杠→前轴）</label><input id="fs" type="number" value="0.35" step="0.01"></div>
+        <div><label>后悬长度 m（后杠→后轴）</label><input id="rs" type="number" value="0.35" step="0.01"></div>
+      </div>
+      <div class="row2">
+        <div><label>重心高度 m（估）</label><input id="cgh" type="number" value="0.5" step="0.01"></div>
+        <div></div>
+      </div>
+
+      <button class="btn" onclick="calc()">计 算 全 部</button>
+      <div id="err" style="color:var(--bad);font-size:13px;margin-top:10px;display:none"></div>
+    </div>
+
+    <!-- 右：结果 -->
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h2>⑤ 电驱结果</h2>
+        <div class="r-item"><span class="k">电机扭矩</span><span class="v" id="o_mt"></span></div>
+        <div class="r-item"><span class="k">轮端扭矩（含效率）</span><span class="v big" id="o_wt"></span></div>
+        <div class="r-item"><span class="k">轮端转速</span><span class="v" id="o_wrpm"></span></div>
+        <div class="r-item"><span class="k">最高车速</span><span class="v big" id="o_v"></span><span class="badge" id="o_vbadge"></span></div>
+        <div class="r-item"><span class="k">轮端牵引力</span><span class="v" id="o_f"></span></div>
+        <div class="r-item"><span class="k">平路加速度</span><span class="v" id="o_a"></span></div>
+        <div class="r-item"><span class="k">最大爬坡度</span><span class="v" id="o_s"></span></div>
+        <div id="o_tip" class="warnbox"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h2>⑥ 电池结果</h2>
+        <div class="r-item"><span class="k">电池组电压</span><span class="v big" id="o_vbat"></span></div>
+        <div class="r-item"><span class="k">总容量</span><span class="v" id="o_ah"></span></div>
+        <div class="r-item"><span class="k">总能量</span><span class="v big" id="o_kwh"></span></div>
+        <div class="r-item"><span class="k">可用能量（×DoD）</span><span class="v" id="o_uskwh"></span></div>
+        <div class="r-item"><span class="k">电池重量（估）</span><span class="v" id="o_bw"></span></div>
+        <div class="r-item"><span class="k">电芯总数</span><span class="v" id="o_cells"></span></div>
+        <div class="r-item"><span class="k">最大持续电流</span><span class="v" id="o_imax"></span></div>
+      </div>
+
+      <div class="card">
+        <h2>⑦ 电流 / SOC / 续航</h2>
+        <div class="r-item"><span class="k">满功率所需电流</span><span class="v" id="o_ireq"></span><span class="badge" id="o_ibadge"></span></div>
+        <div class="r-item"><span class="k">所需放电倍率</span><span class="v" id="o_cneed"></span><span class="badge" id="o_cbadge"></span></div>
+        <div class="r-item"><span class="k">续航时间（avg功率）</span><span class="v big" id="o_time"></span></div>
+        <div class="r-item"><span class="k">预计圈数</span><span class="v" id="o_laps"></span></div>
+        <div class="r-item"><span class="k">单圈时间</span><span class="v" id="o_laptime"></span></div>
+        <div id="o_btip" class="warnbox"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>⑧ 通过性结果</h2>
+        <div class="r-item"><span class="k">接近角（前）</span><span class="v" id="o_approach"></span></div>
+        <div class="r-item"><span class="k">离去角（后）</span><span class="v" id="o_depart"></span></div>
+        <div class="r-item"><span class="k">纵向通过角（驼峰）</span><span class="v" id="o_ramp"></span></div>
+        <div class="r-item"><span class="k">前轴侧翻角（前轮距）</span><span class="v" id="o_rollF"></span></div>
+        <div class="r-item"><span class="k">后轴侧翻角（后轮距）</span><span class="v" id="o_rollR"></span></div>
+        <div class="r-item"><span class="k">整车静态侧翻角（取小）</span><span class="v big" id="o_roll"></span><span class="badge" id="o_rollbadge"></span></div>
+        <div id="o_geomtip" class="warnbox"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>⑨ 配重与轴荷</h2>
+        <div class="r-item"><span class="k">静态配重比（前:后）</span><span class="v" id="o_wr"></span></div>
+        <div class="r-item"><span class="k">前轴荷 / 后轴荷</span><span class="v" id="o_faxle"></span></div>
+        <div class="r-item"><span class="k">重心距前轴 / 后轴</span><span class="v" id="o_cg"></span></div>
+        <div class="r-item"><span class="k">加速时轴荷转移（平路）</span><span class="v" id="o_transfer"></span></div>
+        <div class="r-item"><span class="k">加速后：前 / 后轴荷</span><span class="v" id="o_dyn"></span></div>
+        <div id="o_weighttip" class="warnbox"></div>
+      </div>
+    </div>
+  </div>
+  <footer>巴哈电车整车计算器 v4 · 公式: T=P/ω, 电池Wh=V×Ah, 续航=可用Wh/平均功率</footer>
+</div>
+
+<script>
+const PI = Math.PI, G = 9.81;
+function num(id) {
+  const v = parseFloat(document.getElementById(id).value);
+  if (isNaN(v)) throw '参数「' + id + '」不是数字';
+  return v;
+}
+function badge(el, ok, text) {
+  el.textContent = text;
+  el.className = 'badge ' + ok;
+}
+function calc() {
+  const err = document.getElementById('err');
+  err.style.display = 'none';
+  try {
+    // ===== 输入 =====
+    const power = num('power'), rpm = num('rpm'), dia = num('dia'), mass = num('mass');
+    const ratio = num('ratio'), eff = num('eff'), roll = num('roll'), limit = num('limit');
+    const vcell = num('vcell'), mah = num('mah'), S = num('snum'), P = num('pnum');
+    const crate = num('crate'), cw = num('cweight'), climit = num('climit'), dod = num('dod');
+    const pavg = num('pavg'), lapt = num('lapt'), vavg = num('vavg');
+    const len = num('len'), wb = num('wb'), trackF = num('trackF'), trackR = num('trackR'), gc = num('gc');
+    const fs = num('fs'), rs = num('rs'), cgh = num('cgh'), frontPct = num('frontPct');
+
+    // ===== 校验 =====
+    if (power < 100 || power > 60000) throw '功率 100~60000 W';
+    if (rpm < 100 || rpm > 30000) throw '转速 100~30000 rpm';
+    if (dia < 0.1 || dia > 2) throw '轮径 0.1~2 米！60cm 要输 0.6';
+    if (mass < 50 || mass > 1500) throw '车重 50~1500 kg';
+    if (ratio < 1 || ratio > 50) throw '减速比 1~50';
+    if (S < 1 || S > 200 || P < 1 || P > 100) throw '串/并数不合理';
+    if (wb < 0.5 || wb > 5) throw '轴距 0.5~5 m';
+    if (trackF < 0.3 || trackF > 3 || trackR < 0.3 || trackR > 3) throw '轮距 0.3~3 m';
+    if (gc < 0.05 || gc > 1) throw '底盘高度 0.05~1 m';
+    if (fs < 0.05 || fs > 1.5) throw '前悬 0.05~1.5 m（前杠到前轴）';
+    if (rs < 0.05 || rs > 1.5) throw '后悬 0.05~1.5 m（后杠到后轴）';
+    if (cgh < 0.1 || cgh > 1.5) throw '重心高 0.1~1.5 m';
+    if (frontPct < 20 || frontPct > 80) throw '前轴荷 20~80%';
+
+    const f = n => (n === 0 ? '0' : n.toLocaleString('zh-CN', {maximumFractionDigits: 1}));
+
+    // ===== 电驱（含传动效率）=====
+    const mt    = power / (rpm * 2 * PI / 60);      // 电机扭矩 Nm
+    const wt    = mt * ratio * eff;                 // 轮端扭矩（效率损耗后）
+    const wrpm  = rpm / ratio;                      // 轮端转速
+    const v     = (wrpm / 60) * (PI * dia) * 3.6;   // 最高车速 km/h
+    const force = wt / (dia / 2);                   // 牵引力 N
+    const fRoll = roll * mass * G;                  // 滚动阻力
+    const acc   = (force - fRoll) / mass;
+    const sinT  = Math.min(1, Math.max(0, (force - fRoll) / (mass * G)));
+    const slope = Math.asin(sinT) * 180 / PI;
+
+    document.getElementById('o_mt').textContent   = f(mt) + ' Nm';
+    document.getElementById('o_wt').textContent  = f(wt) + ' Nm';
+    document.getElementById('o_wrpm').textContent = f(wrpm) + ' rpm';
+    document.getElementById('o_v').textContent   = f(v) + ' km/h';
+    document.getElementById('o_f').textContent   = f(force) + ' N';
+    document.getElementById('o_a').textContent   = f(acc) + ' m/s²';
+    document.getElementById('o_s').textContent   = f(slope) + ' °';
+
+    // ===== 通过性（几何）=====
+    const approach = Math.atan(gc / fs) * 180 / PI;         // 接近角
+    const depart   = Math.atan(gc / rs) * 180 / PI;         // 离去角
+    const ramp     = 2 * Math.atan(2 * gc / wb) * 180 / PI; // 纵向通过角
+    const rollF    = Math.atan(trackF / (2 * cgh)) * 180 / PI; // 前轴侧翻角
+    const rollR    = Math.atan(trackR / (2 * cgh)) * 180 / PI; // 后轴侧翻角
+    const rollAngle = Math.min(rollF, rollR);               // 整车取小（保守）
+
+    document.getElementById('o_approach').textContent = f(approach) + ' °';
+    document.getElementById('o_depart').textContent  = f(depart) + ' °';
+    document.getElementById('o_ramp').textContent    = f(ramp) + ' °';
+    document.getElementById('o_rollF').textContent   = f(rollF) + ' °';
+    document.getElementById('o_rollR').textContent   = f(rollR) + ' °';
+    document.getElementById('o_roll').textContent    = f(rollAngle) + ' °';
+
+    const rbadge = document.getElementById('o_rollbadge');
+    if (rollAngle >= 45) { badge(rbadge, 'ok', '≥45° 赛规OK'); }
+    else                 { badge(rbadge, 'bad', '<45° 危险!'); }
+
+    let gtips = ['重心越低、轮距越宽 → 侧翻角越大。要稳：降重心或加宽轮距。'];
+    if (slope > ramp) {
+      gtips.push('⚠️ 动力爬坡 ' + f(slope) + '° 大于纵向通过角 ' + f(ramp) + '°，过驼峰顶会托底——抬底盘或缩短轴距。');
+    }
+    if (approach < 20 || depart < 20) {
+      gtips.push('⚠️ 接近角/离去角偏小，上下陡坡会蹭保险杠，可缩短前/后悬。');
+    }
+    const gtip = document.getElementById('o_geomtip');
+    gtip.innerHTML = gtips.join('<br>');
+    gtip.className = rollAngle >= 45 ? 'warnbox ok' : 'warnbox bad';
+
+    // ===== 配重与轴荷 =====
+    const mF  = mass * frontPct / 100;            // 前轴荷 kg
+    const mR  = mass - mF;                        // 后轴荷 kg
+    const cgF = wb * (1 - frontPct / 100);        // 重心距前轴 m
+    const cgR = wb * (frontPct / 100);            // 重心距后轴 m
+    const dm  = mass * Math.max(0, acc) * cgh / (wb * G);  // 加速轴荷转移 kg
+
+    document.getElementById('o_wr').textContent       = f(frontPct) + ' : ' + f(100 - frontPct);
+    document.getElementById('o_faxle').textContent    = f(mF) + ' / ' + f(mR) + ' kg';
+    document.getElementById('o_cg').textContent       = f(cgF) + ' / ' + f(cgR) + ' m';
+    document.getElementById('o_transfer').textContent = f(dm) + ' kg（a=' + f(acc) + 'm/s²时）';
+    document.getElementById('o_dyn').textContent      = f(Math.max(0, mF - dm)) + ' / ' + f(mR + dm) + ' kg';
+
+    const wtip = document.getElementById('o_weighttip');
+    let wtips = [];
+    if (frontPct < 40 || frontPct > 50) {
+      wtips.push('⚠️ 前轴荷 ' + f(frontPct) + '% 偏离常见范围 40~50%：前轴太重转向沉、后轴太重起步翘头。');
+    }
+    wtips.push('🔧 重心距前轴 ' + f(cgF) + 'm、距后轴 ' + f(cgR) + 'm。加速时后轴增载 ' + f(dm) + 'kg——大油门起步后轮抓地更好（驱动轮在后轴有利）。');
+    wtip.innerHTML = wtips.join('<br>');
+    wtip.className = (frontPct >= 40 && frontPct <= 50) ? 'warnbox ok' : 'warnbox warn';
+
+    // ===== 综合安全 =====
+    const vbadge = document.getElementById('o_vbadge');
+    if (v > limit) {
+      badge(vbadge, 'warn', '超限速!');
+      const need = (rpm / 60) * (PI * dia) * 3.6 / limit;
+      document.getElementById('o_tip').innerHTML =
+        '⚠️ 超限速！压到 ' + limit + ' km/h 需减速比 ≥ <b>' + f(need) + '</b>（当前 ' + f(ratio) + '）';
+      document.getElementById('o_tip').className = 'warnbox warn';
+    } else {
+      badge(vbadge, 'ok', '限速内');
+      document.getElementById('o_tip').innerHTML =
+        '✅ 极速距限速余量 ' + f((1 - v / limit) * 100) + '%。扭矩与极速此消彼长，减速比小=更快，大=更有劲。';
+      document.getElementById('o_tip').className = 'warnbox ok';
+    }
+
+    // ===== 电池组 =====
+    const vbat   = vcell * S;                    // 组电压 V
+    const ah     = mah / 1000 * P;               // 容量 Ah
+    const kwh    = vbat * ah / 1000;             // 总能量 kWh
+    const uskwh  = kwh * dod;                    // 可用能量
+    const cells  = S * P;                        // 电芯总数
+    const bw     = cells * cw / 1000 * 1.15;     // 电池重量 kg（含结构+15%）
+    const imax   = mah / 1000 * crate * P;       // 最大持续电流 A
+
+    document.getElementById('o_vbat').textContent  = f(vbat) + ' V';
+    document.getElementById('o_ah').textContent    = f(ah) + ' Ah';
+    document.getElementById('o_kwh').textContent   = f(kwh) + ' kWh';
+    document.getElementById('o_uskwh').textContent = f(uskwh) + ' kWh';
+    document.getElementById('o_bw').textContent    = f(bw) + ' kg';
+    document.getElementById('o_cells').textContent = cells + ' 颗';
+    document.getElementById('o_imax').textContent  = f(imax) + ' A';
+
+    // ===== 电流 / C率 / 续航 =====
+    const ireq   = power / vbat;                 // 满功率电流 A
+    const cneed  = ireq / ah;                    // 所需 C 率
+    const timeMin= uskwh * 1000 / (pavg * 1000) * 60;   // 续航分钟
+    const lapMin = lapt / vavg * 60;             // 单圈分钟
+    const laps   = timeMin / lapMin;             // 圈数
+
+    document.getElementById('o_ireq').textContent   = f(ireq) + ' A';
+    document.getElementById('o_cneed').textContent  = f(cneed) + ' C';
+    document.getElementById('o_time').textContent   = f(timeMin) + ' 分钟';
+    document.getElementById('o_laps').textContent   = f(laps) + ' 圈';
+    document.getElementById('o_laptime').textContent = f(lapMin) + ' 分钟';
+
+    const ib = document.getElementById('o_ibadge'), cb = document.getElementById('o_cbadge');
+    let warns = [];
+    if (ireq > climit)      { badge(ib, 'bad', '超限流!'); warns.push('⚠️ 满功率电流 ' + f(ireq) + 'A 超过控制器限流 ' + f(climit) + 'A'); }
+    else                    { badge(ib, 'ok', '限流内'); }
+    if (cneed > crate)      { badge(cb, 'bad', '超C率!'); warns.push('⚠️ 需 ' + f(cneed) + 'C 超过电芯 ' + f(crate) + 'C 极限，电池会过热'); }
+    else                    { badge(cb, 'ok', 'C率OK'); }
+    if (ireq > imax)        { badge(ib, 'bad', '超电池!'); warns.push('⚠️ 需求电流超过电池最大持续电流 ' + f(imax) + 'A'); }
+
+    const btip = document.getElementById('o_btip');
+    if (warns.length) { btip.innerHTML = warns.join('<br>'); btip.className = 'warnbox bad'; }
+    else { btip.innerHTML = '✅ 电气系统匹配：电流、C 率、限速全部安全。'; btip.className = 'warnbox ok'; }
+
+    // ===== SOC 快照 =====
+    const socNote = '🔋 电量策略：可用 ' + f(uskwh) + ' kWh（总 ' + f(kwh) + 'kWh × DoD ' + dod + '）。' +
+      '以 ' + pavg + ' kW 平均功率可跑 <b>' + f(timeMin) + ' 分钟</b>（约 ' + f(laps) + ' 圈）。' +
+      '若想多跑 1 圈，平均功率需降到 ' + f(uskwh / ((laps + 1) * lapMin / 60)) + ' kW。';
+    btip.innerHTML += '<br>' + socNote;
+
+  } catch (e) {
+    err.textContent = '输入有误：' + e;
+    err.style.display = 'block';
+  }
+}
+calc();
+</script>
+</body>
+</html>
